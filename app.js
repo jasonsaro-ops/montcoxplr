@@ -34,7 +34,7 @@
    ========================================================================= */
 
 const CONFIG = {
-  refreshIntervalMs: 60000,   // county CAD data itself only updates every 4-5 min
+  refreshIntervalMs: 120000,  // 2 minutes — matches user preference; county CAD updates ~5 min
   clockUpdateMs: 1000,
   demoAfterFailedSources: true, // show clearly-labeled demo data if everything fails
   // Fire / EMS / Traffic newer than this stay pinned at the top of the
@@ -1311,54 +1311,93 @@ function buildUnitCandidateUrls(eid, num) {
 async function refreshOos() {
   setSourceStatus('oos', 'connecting');
   const units = await fetchOos();
-  state.oosUnits = units || [];
+  if (units === null) {
+    // Keep previous list if a transient fetch fails — avoid flashing empty
+    if (!state.oosUnits || state.oosUnits.length === 0) {
+      setSourceStatus('oos', 'down');
+    }
+    renderOosList();
+    return;
+  }
+  state.oosUnits = units;
+  setSourceStatus('oos', 'live');
   renderOosList();
 }
 
 async function fetchOos() {
+  // Same source as:
+  // https://www.montgomerycountypa.gov/.../webcad-units-out-service-oos
+  // → embeds https://webapp07.montcopa.org/eoc/cadinfo/livecad-unitsoos.asp
   for (const url of buildCandidateUrls('oos')) {
     try {
-      const res = await fetch(url, { cache: 'no-store' });
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await fetch(url + sep + '_ts=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) continue;
       const html = await res.text();
+      if (!html || html.length < 50) continue;
       const units = parseOosHtml(html);
-      setSourceStatus('oos', 'live');
-      return units; // note: an empty array is a valid "zero units OOS" result
+      // Accept parse even when zero units; reject only if markup looks wrong
+      if (units.length > 0 || /out of service|no units|unitsoos|class=['"]unit['"]/i.test(html)) {
+        return units;
+      }
     } catch (err) {
+      console.warn('[montcoxplr] OOS fetch failed', url, err);
       continue;
     }
   }
-  setSourceStatus('oos', 'down');
   return null;
 }
 
-// The county serves this as a plain HTML page rather than a documented
-// feed, so this parses generically off whatever <table> rows come back
-// instead of assuming exact column names — it degrades gracefully if the
-// county changes the page's markup rather than throwing.
+// Parse the county livecad-unitsoos.asp table:
+// Unit | Comment | Status | Special Instructions | Unit Type
 function parseOosHtml(html) {
   try {
     const doc = new DOMParser().parseFromString(html, 'text/html');
-    const rows = Array.from(doc.querySelectorAll('table tr'));
     const units = [];
+    const rows = Array.from(doc.querySelectorAll('table tbody tr, table tr'));
 
     rows.forEach((row) => {
-      const cells = Array.from(row.querySelectorAll('td'))
-        .map((c) => c.textContent.replace(/\s+/g, ' ').trim())
-        .filter((t) => t.length > 0);
+      const tds = Array.from(row.querySelectorAll('td'));
+      if (tds.length === 0) return;
 
-      if (cells.length === 0) return;
-      // skip obvious header rows (e.g. "Unit", "Station", "Reason")
-      if (cells.length <= 2 && /unit|station|reason|status|out of service/i.test(cells.join(' '))) return;
+      const cellText = (el) =>
+        (el && el.textContent ? el.textContent : '')
+          .replace(/\u00a0/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
 
+      // Prefer class="unit" cell when present (county markup)
+      const unitEl = row.querySelector('td.unit, td[data-label="Unit"]');
+      let unit = unitEl ? cellText(unitEl) : cellText(tds[0]);
+      if (!unit || /^unit$/i.test(unit)) return;
+
+      const comment = tds[1] ? cellText(tds[1]) : '';
+      const status = tds[2] ? cellText(tds[2]) : '';
+      const special = tds[3] ? cellText(tds[3]) : '';
+      const utype = tds[4] ? cellText(tds[4]) : '';
+
+      const parts = [status, comment, special, utype].filter(Boolean);
       units.push({
-        unit: cells[0] || 'UNIT',
-        detail: cells.slice(1).join(' · ')
+        unit,
+        status,
+        comment,
+        special,
+        utype,
+        detail: parts.join(' · ')
       });
     });
 
+    // Alphabetical by unit id (natural-ish: letters+digits)
+    units.sort((a, b) =>
+      String(a.unit).localeCompare(String(b.unit), undefined, {
+        numeric: true,
+        sensitivity: 'base'
+      })
+    );
+
     return units;
   } catch (err) {
+    console.warn('[montcoxplr] OOS parse failed', err);
     return [];
   }
 }
@@ -1367,7 +1406,7 @@ function renderOosList() {
   const list = document.getElementById('oos-list');
   if (!list) return;
 
-  if (state.sourceStatus.oos === 'down') {
+  if (state.sourceStatus.oos === 'down' && (!state.oosUnits || state.oosUnits.length === 0)) {
     list.innerHTML = `<div class="oos-empty">OOS FEED UNAVAILABLE</div>`;
     return;
   }
@@ -1376,9 +1415,10 @@ function renderOosList() {
     return;
   }
 
-  list.innerHTML = state.oosUnits.slice(0, 40).map((u) => `
+  // Full alphabetical list (no artificial 40-item cap)
+  list.innerHTML = state.oosUnits.map((u) => `
     <div class="oos-item">
-      <div class="oos-unit">${escapeHtml(u.unit)}</div>
+      <div class="oos-unit">${escapeHtml(u.unit)}${u.status ? ` <span class="oos-status">${escapeHtml(u.status)}</span>` : ''}</div>
       ${u.detail ? `<div class="oos-detail">${escapeHtml(u.detail)}</div>` : ''}
     </div>
   `).join('');
