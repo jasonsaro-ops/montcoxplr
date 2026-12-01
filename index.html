@@ -1041,6 +1041,168 @@
     .status-rail .audio-toggle span:last-child{ display:none; }
     .hdr-title h1{ font-size: 13px; }
   }
+
+  /* ============================================================
+     HALF-MONITOR MODE (≤960px wide) — same page as full desktop.
+     At 1920×1080 full window → normal 3-column layout.
+     At ~960×540 (half screen) → compact lite layout.
+     ============================================================ */
+  @media (max-width: 960px) {
+    html, body {
+      overflow: hidden;
+    }
+    #app {
+      height: 100vh;
+      max-height: 100vh;
+      grid-template-rows: 30px minmax(0, 1fr) 40px !important;
+    }
+
+    header.hdr {
+      gap: 8px !important;
+      padding: 2px 8px !important;
+      height: 30px !important;
+      min-height: 30px !important;
+      max-height: 30px !important;
+      box-shadow: none !important;
+    }
+    .crest { width: 22px !important; height: 22px !important; }
+    .crest svg { width: 12px !important; height: 12px !important; }
+    .hdr-title .eyebrow {
+      font-size: 7px !important;
+      letter-spacing: 1px !important;
+    }
+    .hdr-title h1 { font-size: 13px !important; }
+    .status-rail { gap: 4px !important; }
+    .status-chip {
+      padding: 1px 5px !important;
+      font-size: 8px !important;
+    }
+    .status-chip svg { width: 9px !important; height: 9px !important; }
+    #clock-local { font-size: 12px !important; }
+    #clock-date { display: none !important; }
+
+    main.grid {
+      grid-template-columns: 96px minmax(0, 1fr) 200px !important;
+      grid-template-rows: minmax(0, 1fr) !important;
+      grid-template-areas: "rail map feed" !important;
+    }
+    .rail {
+      max-width: 96px !important;
+      width: 96px !important;
+      padding: 4px 3px !important;
+      gap: 4px !important;
+      flex-direction: column !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      border-right: 1px solid var(--line) !important;
+      border-bottom: 0 !important;
+    }
+    .panel-label {
+      font-size: 7px !important;
+      letter-spacing: 0.8px !important;
+      margin-bottom: 2px !important;
+      display: block !important;
+    }
+    .stat-grid {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 2px !important;
+      flex-wrap: unset !important;
+      overflow: visible !important;
+    }
+    .stat-grid .stat-card[data-cat="all"] { grid-column: 1 / -1 !important; }
+    .stat-card {
+      padding: 2px 3px !important;
+      min-width: 0 !important;
+      flex: unset !important;
+    }
+    .stat-card .n { font-size: 12px !important; }
+    .stat-card .label { font-size: 6.5px !important; }
+    /* hide map key to free OOS space */
+    .rail > div:nth-child(2) { display: none !important; }
+    .oos-block {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      max-height: none !important;
+      padding: 2px 0 0 !important;
+    }
+    .oos-block h3 { font-size: 7px !important; margin-bottom: 2px !important; }
+    .oos-list { max-height: none !important; gap: 1px !important; }
+    .oos-item { padding: 1px 3px !important; }
+    .oos-item .oos-unit { font-size: 8px !important; }
+    .oos-item .oos-detail { display: none !important; }
+
+    .map-wrap { min-height: 0 !important; }
+    .map-badge {
+      font-size: 8px !important;
+      padding: 2px 6px !important;
+      top: 4px !important;
+      left: 4px !important;
+    }
+    .map-reset-btn {
+      top: 4px !important;
+      right: 4px !important;
+      padding: 3px 6px !important;
+      font-size: 8px !important;
+    }
+    .map-reset-btn svg { width: 10px !important; height: 10px !important; }
+    .leaflet-control-zoom {
+      margin-top: 28px !important;
+      margin-right: 4px !important;
+    }
+    .leaflet-control-zoom a {
+      width: 22px !important;
+      height: 22px !important;
+      line-height: 22px !important;
+      font-size: 12px !important;
+    }
+
+    .feed-rail {
+      width: 200px !important;
+      max-width: 200px !important;
+      height: auto !important;
+      border-left: 1px solid var(--line) !important;
+      border-top: 0 !important;
+      min-height: 0 !important;
+    }
+    .feed-head { padding: 4px 6px 3px !important; }
+    .layer-toggle { font-size: 8px !important; padding: 1px 5px !important; }
+    .feed-filters { gap: 2px !important; }
+    .filter-btn {
+      padding: 1px 4px !important;
+      font-size: 7.5px !important;
+    }
+    .feed-list { padding: 4px !important; gap: 4px !important; }
+    .incident-card { padding: 4px 6px !important; }
+    .incident-card .card-type { font-size: 10px !important; }
+    .incident-card .card-loc,
+    .incident-card .card-meta,
+    .incident-card .expand-hint { font-size: 8px !important; }
+    .incident-card .tag { font-size: 7px !important; padding: 0 3px !important; }
+
+    .ticker-stack { height: 40px !important; max-height: 40px !important; }
+    .ticker-bar { height: 20px !important; }
+    .ticker-label {
+      font-size: 8px !important;
+      padding: 0 6px !important;
+      min-width: 5.5rem !important;
+    }
+    .ticker-content { font-size: 9px !important; }
+    .ticker-content .tk-item { margin-right: 24px !important; }
+    /* keep DISPATCH + TRAINS only in half-monitor height budget */
+    .ticker-bar.tk-511,
+    .ticker-bar.tk-waze { display: none !important; }
+  }
+
+  /* Very short half-monitor height (e.g. 960×540 window) */
+  @media (max-width: 960px) and (max-height: 600px) {
+    #app { grid-template-rows: 28px minmax(0, 1fr) 36px !important; }
+    header.hdr { height: 28px !important; min-height: 28px !important; max-height: 28px !important; }
+    .ticker-stack { height: 36px !important; max-height: 36px !important; }
+    .ticker-bar { height: 18px !important; }
+  }
+
 </style>
 </head>
 <body>
