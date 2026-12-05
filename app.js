@@ -229,6 +229,17 @@ document.addEventListener('DOMContentLoaded', () => {
   setInterval(refreshAll, CONFIG.refreshIntervalMs);
   setInterval(refreshOos, CONFIG.refreshIntervalMs);
   setInterval(resortFeedList, CONFIG.feedResortMs || 30000);
+
+  // Re-render OOS when crossing the half-monitor ↔ full-screen breakpoint so
+  // the list switches between horizontal marquee and vertical scroll.
+  let wasHalf = isHalfMonitorMode();
+  window.addEventListener('resize', () => {
+    const nowHalf = isHalfMonitorMode();
+    if (nowHalf !== wasHalf) {
+      wasHalf = nowHalf;
+      renderOosList();
+    }
+  });
 });
 
 // ---------------------------------------------------------------------
@@ -1402,6 +1413,10 @@ function parseOosHtml(html) {
   }
 }
 
+function isHalfMonitorMode() {
+  return window.matchMedia('(max-width: 960px)').matches;
+}
+
 function renderOosList() {
   const list = document.getElementById('oos-list');
   if (!list) return;
@@ -1424,16 +1439,19 @@ function renderOosList() {
     </div>
   `).join('');
 
-  // Duplicate content for seamless horizontal marquee (half-monitor strip).
-  // Desktop keeps a vertical stack; CSS only animates in ≤960px mode.
-  list.innerHTML = `<div class="oos-marquee">${items}${items}</div>`;
-  list.classList.add('oos-scrolling');
-
-  // Pace similar to tickers: ~3.5s per unit, floor 40s
-  const n = state.oosUnits.length;
-  const duration = Math.max(40, n * 3.5);
-  const marquee = list.querySelector('.oos-marquee');
-  if (marquee) marquee.style.animationDuration = `${duration}s`;
+  // Half-monitor (≤960px): horizontal marquee strip under the map.
+  // Full-screen desktop: plain vertical list that scrolls inside the OOS pane.
+  if (isHalfMonitorMode()) {
+    list.innerHTML = `<div class="oos-marquee">${items}${items}</div>`;
+    list.classList.add('oos-scrolling');
+    const n = state.oosUnits.length;
+    const duration = Math.max(40, n * 3.5);
+    const marquee = list.querySelector('.oos-marquee');
+    if (marquee) marquee.style.animationDuration = `${duration}s`;
+  } else {
+    list.innerHTML = items;
+    list.classList.remove('oos-scrolling');
+  }
 }
 
 // ---------------------------------------------------------------------
