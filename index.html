@@ -154,6 +154,10 @@
     letter-spacing: 0.5px;
     color: var(--text-hi);
   }
+  .hdr-title h1 .hdr-tagline{
+    color: var(--text-mid);
+    font-weight: 600;
+  }
 
   .hdr-spacer{ flex:1; }
 
@@ -200,21 +204,26 @@
     grid-area: main;
     display:grid !important;
     grid-template-columns: 220px minmax(0, 1fr) 360px !important;
-    grid-template-rows: minmax(0, 1fr) !important;
-    grid-template-areas: "rail map feed" !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    grid-template-areas:
+      "stats map feed"
+      "oos   map feed" !important;
     overflow:hidden;
     min-height: 0;
     width: 100%;
     max-width: 100%;
   }
+  .stat-strip{ grid-area: stats; }
+  .oos-strip{ grid-area: oos; }
+  .map-wrap{ grid-area: map; }
+  .feed-rail{ grid-area: feed; }
   main.grid > *{
     min-width: 0 !important;
     min-height: 0;
     overflow: hidden;
   }
 
-  .rail{
-    grid-area: rail;
+  .rail, .stat-strip{
     background: var(--panel);
     border-right: 1px solid var(--line);
     padding: 8px 8px 10px;
@@ -225,6 +234,34 @@
     gap: 8px;
     min-width: 0;
     max-width: 220px;
+  }
+  .legend-block .alert-note{
+    font-size:9.5px;
+    color:var(--text-dim);
+    margin-top:4px;
+    line-height:1.3;
+  }
+  .legend-block .alert-note b{ color:var(--text-mid); }
+  .oos-strip{
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 6px 8px 10px;
+    overflow: hidden;
+    display:flex;
+    flex-direction:column;
+    min-width: 0;
+    max-width: 220px;
+  }
+  .oos-strip h3{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 4px;
   }
 
   .panel-label{
@@ -387,6 +424,16 @@
     color: var(--text-mid);
     margin-top:1px;
     line-height:1.3;
+  }
+
+  /* OOS marquee track — vertical on desktop, animated horizontal ≤960px */
+  .oos-list.oos-scrolling{
+    overflow: hidden;
+  }
+  .oos-marquee{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
   .oos-empty{
     text-align:center;
@@ -893,8 +940,14 @@
 
   /* Large tablet / small desktop: keep 3 columns but shrink rails */
   @media (max-width: 1280px){
-    main.grid{ grid-template-columns: 200px minmax(0, 1fr) 320px; }
-    .rail{ max-width: 200px; }
+    main.grid{
+      grid-template-columns: 200px minmax(0, 1fr) 320px !important;
+      grid-template-areas:
+        "stats map feed"
+        "oos   map feed" !important;
+    }
+    .stat-strip, .rail{ max-width: 200px; }
+    .oos-strip{ max-width: 200px; }
     .feed-rail{ width: 320px; max-width: 320px; }
     .hdr{ gap:12px; padding: 8px 12px; }
     .hdr-title h1{ font-size: 18px; }
@@ -1043,97 +1096,153 @@
   }
 
   /* ============================================================
-     HALF-MONITOR MODE (≤960px wide) — same page as full desktop.
-     At 1920×1080 full window → normal 3-column layout.
-     At ~960×540 (half screen) → compact lite layout.
+     HALF-MONITOR MODE (≤960px wide)
+     Stats → horizontal strip under header
+     Map + feed side-by-side (no left blank column)
+     OOS → horizontal strip under map
      ============================================================ */
   @media (max-width: 960px) {
-    html, body {
-      overflow: hidden;
-    }
+    html, body { overflow: hidden; }
     #app {
       height: 100vh;
       max-height: 100vh;
-      grid-template-rows: 30px minmax(0, 1fr) 40px !important;
+      grid-template-rows: auto minmax(0, 1fr) 40px !important;
     }
 
     header.hdr {
-      gap: 8px !important;
-      padding: 2px 8px !important;
-      height: 30px !important;
-      min-height: 30px !important;
-      max-height: 30px !important;
+      gap: 6px !important;
+      padding: 3px 8px !important;
+      height: auto !important;
+      min-height: 36px !important;
+      max-height: 42px !important;
       box-shadow: none !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
     }
-    .crest { width: 22px !important; height: 22px !important; }
-    .crest svg { width: 12px !important; height: 12px !important; }
+    .crest { width: 24px !important; height: 24px !important; flex-shrink: 0 !important; }
+    .crest svg { width: 13px !important; height: 13px !important; }
+
+    /* Title block: county + MONTCOXPLR — Live Incident Monitor */
+    .hdr-title {
+      flex-shrink: 0 !important;
+      min-width: 0 !important;
+    }
     .hdr-title .eyebrow {
+      display: block !important;
       font-size: 7px !important;
       letter-spacing: 1px !important;
+      line-height: 1.1 !important;
+      white-space: nowrap !important;
     }
-    .hdr-title h1 { font-size: 13px !important; }
-    .status-rail { gap: 4px !important; }
+    .hdr-title h1 {
+      display: block !important;
+      font-size: 13px !important;
+      line-height: 1.15 !important;
+      white-space: nowrap !important;
+    }
+    .hdr-title h1 .hdr-tagline,
+    .hdr-title h1 span {
+      display: inline !important;
+      color: var(--text-mid) !important;
+      font-weight: 600 !important;
+      font-size: 11px !important;
+    }
+
+    /* Flexible gap fills negative space between title and status/clock */
+    .hdr-spacer {
+      display: block !important;
+      flex: 1 1 auto !important;
+      min-width: 6px !important;
+    }
+
+    /* WEBCAD / NEXT SYNC / ALERT TONES — sit in the middle-right before clock */
+    .status-rail {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      gap: 4px !important;
+      flex-shrink: 1 !important;
+      min-width: 0 !important;
+      order: 0 !important;
+      width: auto !important;
+    }
     .status-chip {
-      padding: 1px 5px !important;
+      padding: 2px 6px !important;
       font-size: 8px !important;
+      gap: 4px !important;
     }
     .status-chip svg { width: 9px !important; height: 9px !important; }
+    .status-chip .dot { width: 6px !important; height: 6px !important; }
+
+    .clock-block {
+      flex-shrink: 0 !important;
+      margin-left: 0 !important;
+      padding-left: 8px !important;
+    }
     #clock-local { font-size: 12px !important; }
     #clock-date { display: none !important; }
 
+    /* 2-col map|feed + top stats strip + bottom OOS strip */
     main.grid {
-      grid-template-columns: 96px minmax(0, 1fr) 200px !important;
-      grid-template-rows: minmax(0, 1fr) !important;
-      grid-template-areas: "rail map feed" !important;
+      grid-template-columns: minmax(0, 1fr) 200px !important;
+      grid-template-rows: auto minmax(0, 1fr) auto !important;
+      grid-template-areas:
+        "stats stats"
+        "map   feed"
+        "oos   oos" !important;
     }
-    .rail {
-      max-width: 96px !important;
-      width: 96px !important;
-      padding: 4px 3px !important;
-      gap: 4px !important;
-      flex-direction: column !important;
-      overflow-x: hidden !important;
-      overflow-y: auto !important;
-      border-right: 1px solid var(--line) !important;
-      border-bottom: 0 !important;
+
+    /* ---- horizontal stats under header ---- */
+    .stat-strip, .rail.stat-strip {
+      grid-area: stats !important;
+      max-width: none !important;
+      width: 100% !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 6px !important;
+      padding: 3px 6px !important;
+      border-right: 0 !important;
+      border-bottom: 1px solid var(--line) !important;
+      overflow-x: auto !important;
+      overflow-y: hidden !important;
     }
-    .panel-label {
-      font-size: 7px !important;
-      letter-spacing: 0.8px !important;
-      margin-bottom: 2px !important;
-      display: block !important;
+    .stat-strip > .panel-label {
+      display: none !important;
+    }
+    .stat-strip .legend-block {
+      display: none !important;
     }
     .stat-grid {
-      display: grid !important;
-      grid-template-columns: 1fr 1fr !important;
-      gap: 2px !important;
-      flex-wrap: unset !important;
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      gap: 3px !important;
+      width: 100% !important;
       overflow: visible !important;
     }
-    .stat-grid .stat-card[data-cat="all"] { grid-column: 1 / -1 !important; }
+    .stat-grid .stat-card[data-cat="all"] {
+      grid-column: auto !important;
+    }
     .stat-card {
-      padding: 2px 3px !important;
-      min-width: 0 !important;
-      flex: unset !important;
+      flex: 1 1 0 !important;
+      min-width: 52px !important;
+      max-width: 78px !important;
+      padding: 2px 4px !important;
+      text-align: center !important;
     }
-    .stat-card .n { font-size: 12px !important; }
-    .stat-card .label { font-size: 6.5px !important; }
-    /* hide map key to free OOS space */
-    .rail > div:nth-child(2) { display: none !important; }
-    .oos-block {
-      flex: 1 1 auto !important;
-      min-width: 0 !important;
-      max-width: none !important;
-      max-height: none !important;
-      padding: 2px 0 0 !important;
+    .stat-card .n { font-size: 13px !important; line-height: 1.1 !important; }
+    .stat-card .label {
+      font-size: 6.5px !important;
+      letter-spacing: 0.2px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
     }
-    .oos-block h3 { font-size: 7px !important; margin-bottom: 2px !important; }
-    .oos-list { max-height: none !important; gap: 1px !important; }
-    .oos-item { padding: 1px 3px !important; }
-    .oos-item .oos-unit { font-size: 8px !important; }
-    .oos-item .oos-detail { display: none !important; }
 
-    .map-wrap { min-height: 0 !important; }
+    /* ---- map fills remaining width ---- */
+    .map-wrap {
+      grid-area: map !important;
+      min-height: 0 !important;
+    }
     .map-badge {
       font-size: 8px !important;
       padding: 2px 6px !important;
@@ -1158,7 +1267,9 @@
       font-size: 12px !important;
     }
 
+    /* ---- feed ---- */
     .feed-rail {
+      grid-area: feed !important;
       width: 200px !important;
       max-width: 200px !important;
       height: auto !important;
@@ -1169,10 +1280,7 @@
     .feed-head { padding: 4px 6px 3px !important; }
     .layer-toggle { font-size: 8px !important; padding: 1px 5px !important; }
     .feed-filters { gap: 2px !important; }
-    .filter-btn {
-      padding: 1px 4px !important;
-      font-size: 7.5px !important;
-    }
+    .filter-btn { padding: 1px 4px !important; font-size: 7.5px !important; }
     .feed-list { padding: 4px !important; gap: 4px !important; }
     .incident-card { padding: 4px 6px !important; }
     .incident-card .card-type { font-size: 10px !important; }
@@ -1181,6 +1289,65 @@
     .incident-card .expand-hint { font-size: 8px !important; }
     .incident-card .tag { font-size: 7px !important; padding: 0 3px !important; }
 
+    /* ---- OOS horizontal under map ---- */
+    .oos-strip, .oos-block.oos-strip {
+      grid-area: oos !important;
+      max-width: none !important;
+      width: 100% !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 6px !important;
+      padding: 3px 6px !important;
+      border-right: 0 !important;
+      border-top: 1px solid var(--line) !important;
+      overflow: hidden !important;
+      min-height: 28px !important;
+      max-height: 36px !important;
+    }
+    .oos-strip h3 {
+      flex-shrink: 0 !important;
+      margin: 0 !important;
+      font-size: 8px !important;
+      white-space: nowrap !important;
+    }
+    .oos-list {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      overflow: hidden !important;
+      max-height: none !important;
+      flex: 1 1 auto !important;
+      align-items: center !important;
+      min-width: 0 !important;
+    }
+    .oos-marquee {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      gap: 8px !important;
+      width: max-content !important;
+      animation: oos-scroll 60s linear infinite;
+      will-change: transform;
+    }
+    .oos-list:hover .oos-marquee,
+    .oos-marquee:hover {
+      animation-play-state: paused;
+    }
+    .oos-item {
+      flex: 0 0 auto !important;
+      padding: 2px 8px !important;
+      white-space: nowrap !important;
+    }
+    .oos-item .oos-unit { font-size: 9px !important; }
+    .oos-item .oos-detail { display: none !important; }
+    .oos-empty { font-size: 9px !important; padding: 0 4px !important; }
+    @keyframes oos-scroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* tickers */
     .ticker-stack { height: 40px !important; max-height: 40px !important; }
     .ticker-bar { height: 20px !important; }
     .ticker-label {
@@ -1190,9 +1357,19 @@
     }
     .ticker-content { font-size: 9px !important; }
     .ticker-content .tk-item { margin-right: 24px !important; }
-    /* keep DISPATCH + TRAINS only in half-monitor height budget */
     .ticker-bar.tk-511,
     .ticker-bar.tk-waze { display: none !important; }
+  }
+
+  @media (max-width: 960px) and (max-height: 600px) {
+    #app { grid-template-rows: auto minmax(0, 1fr) 36px !important; }
+    header.hdr {
+      min-height: 34px !important;
+      max-height: 40px !important;
+    }
+    .ticker-stack { height: 36px !important; max-height: 36px !important; }
+    .ticker-bar { height: 18px !important; }
+    .oos-strip, .oos-block.oos-strip { min-height: 24px !important; max-height: 30px !important; }
   }
 
   /* Very short half-monitor height (e.g. 960×540 window) */
@@ -1216,7 +1393,7 @@
     </button>
     <div class="hdr-title">
       <div class="eyebrow">Montgomery County · Dept. of Public Safety</div>
-      <h1>MONTCOXPLR <span style="color:var(--text-mid); font-weight:600;">— Live Incident Monitor</span></h1>
+      <h1>MONTCOXPLR <span class="hdr-tagline">— Live Incident Monitor</span></h1>
     </div>
 
     <div class="hdr-spacer"></div>
@@ -1238,55 +1415,52 @@
 
   <main class="grid">
 
-    <!-- LEFT RAIL: stats + legend + OOS -->
-    <aside class="rail">
-      <div>
-        <div class="panel-label">Active Incidents</div>
-        <div class="stat-grid">
-          <div class="stat-card active" data-cat="all">
-            <div class="n" id="stat-all">0</div>
-            <div class="label">All Active</div>
-          </div>
-          <div class="stat-card" data-cat="fire">
-            <div class="n" id="stat-fire">0</div>
-            <div class="label">Fire</div>
-          </div>
-          <div class="stat-card" data-cat="ems">
-            <div class="n" id="stat-ems">0</div>
-            <div class="label">EMS</div>
-          </div>
-          <div class="stat-card" data-cat="traffic">
-            <div class="n" id="stat-traffic">0</div>
-            <div class="label">Traffic</div>
-          </div>
-          <div class="stat-card" data-cat="outage">
-            <div class="n" id="stat-outage">0</div>
-            <div class="label">Outage</div>
-          </div>
-          <div class="stat-card" data-cat="road511">
-            <div class="n" id="stat-road511">0</div>
-            <div class="label">511 Road</div>
-          </div>
-          <div class="stat-card" data-cat="winter">
-            <div class="n" id="stat-winter">0</div>
-            <div class="label">Winter</div>
-          </div>
-          <div class="stat-card" data-cat="planned">
-            <div class="n" id="stat-planned">0</div>
-            <div class="label">Planned</div>
-          </div>
-          <div class="stat-card" data-cat="train">
-            <div class="n" id="stat-train">0</div>
-            <div class="label">Train</div>
-          </div>
-          <div class="stat-card" data-cat="waze">
-            <div class="n" id="stat-waze">0</div>
-            <div class="label">Waze</div>
-          </div>
+    <!-- STATS (left column on desktop; top strip on half-monitor) -->
+    <aside class="rail stat-strip">
+      <div class="panel-label">Active Incidents</div>
+      <div class="stat-grid">
+        <div class="stat-card active" data-cat="all">
+          <div class="n" id="stat-all">0</div>
+          <div class="label">All Active</div>
+        </div>
+        <div class="stat-card" data-cat="fire">
+          <div class="n" id="stat-fire">0</div>
+          <div class="label">Fire</div>
+        </div>
+        <div class="stat-card" data-cat="ems">
+          <div class="n" id="stat-ems">0</div>
+          <div class="label">EMS</div>
+        </div>
+        <div class="stat-card" data-cat="traffic">
+          <div class="n" id="stat-traffic">0</div>
+          <div class="label">Traffic</div>
+        </div>
+        <div class="stat-card" data-cat="outage">
+          <div class="n" id="stat-outage">0</div>
+          <div class="label">Outage</div>
+        </div>
+        <div class="stat-card" data-cat="road511">
+          <div class="n" id="stat-road511">0</div>
+          <div class="label">511 Road</div>
+        </div>
+        <div class="stat-card" data-cat="winter">
+          <div class="n" id="stat-winter">0</div>
+          <div class="label">Winter</div>
+        </div>
+        <div class="stat-card" data-cat="planned">
+          <div class="n" id="stat-planned">0</div>
+          <div class="label">Planned</div>
+        </div>
+        <div class="stat-card" data-cat="train">
+          <div class="n" id="stat-train">0</div>
+          <div class="label">Train</div>
+        </div>
+        <div class="stat-card" data-cat="waze">
+          <div class="n" id="stat-waze">0</div>
+          <div class="label">Waze</div>
         </div>
       </div>
-
-      <div>
+      <div class="legend-block">
         <div class="panel-label">Map Key</div>
         <div class="legend">
           <div class="legend-row"><span class="swatch fire"></span><span>Fire</span></div>
@@ -1300,19 +1474,7 @@
           <div class="legend-row"><span class="swatch waze"></span><span>Waze</span></div>
           <div class="legend-row"><span class="swatch other"></span><span>Other</span></div>
         </div>
-        <p style="font-size:9.5px; color:var(--text-dim); margin-top:4px; line-height:1.3;">
-          🔔 <b style="color:var(--text-mid);">Alert Tones</b> in the header for new-dispatch chimes.
-        </p>
-      </div>
-
-      <div class="aux-block oos-block">
-        <h3 style="display:flex; align-items:center; justify-content:space-between;">
-          <span>Units Out of Service</span>
-          <span class="dot" id="dot-oos" style="width:6px;height:6px;"></span>
-        </h3>
-        <div id="oos-list" class="oos-list">
-          <div class="oos-empty">CONNECTING…</div>
-        </div>
+        <p class="alert-note">🔔 <b>Alert Tones</b> in the header for new-dispatch chimes.</p>
       </div>
     </aside>
 
@@ -1325,6 +1487,17 @@
         Reset View
       </button>
       <div class="demo-banner" id="demo-banner">⚠ Live feeds unreachable — showing sample data</div>
+    </div>
+
+    <!-- OOS (left column bottom on desktop; under map on half-monitor) -->
+    <div class="aux-block oos-block oos-strip">
+      <h3>
+        <span>Units Out of Service</span>
+        <span class="dot" id="dot-oos" style="width:6px;height:6px;"></span>
+      </h3>
+      <div id="oos-list" class="oos-list">
+        <div class="oos-empty">CONNECTING…</div>
+      </div>
     </div>
 
     <!-- RIGHT: LIVE FEED -->

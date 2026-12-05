@@ -1408,20 +1408,32 @@ function renderOosList() {
 
   if (state.sourceStatus.oos === 'down' && (!state.oosUnits || state.oosUnits.length === 0)) {
     list.innerHTML = `<div class="oos-empty">OOS FEED UNAVAILABLE</div>`;
+    list.classList.remove('oos-scrolling');
     return;
   }
   if (!state.oosUnits || state.oosUnits.length === 0) {
     list.innerHTML = `<div class="oos-empty">NO UNITS OUT OF SERVICE</div>`;
+    list.classList.remove('oos-scrolling');
     return;
   }
 
-  // Full alphabetical list (no artificial 40-item cap)
-  list.innerHTML = state.oosUnits.map((u) => `
+  const items = state.oosUnits.map((u) => `
     <div class="oos-item">
       <div class="oos-unit">${escapeHtml(u.unit)}${u.status ? ` <span class="oos-status">${escapeHtml(u.status)}</span>` : ''}</div>
       ${u.detail ? `<div class="oos-detail">${escapeHtml(u.detail)}</div>` : ''}
     </div>
   `).join('');
+
+  // Duplicate content for seamless horizontal marquee (half-monitor strip).
+  // Desktop keeps a vertical stack; CSS only animates in ≤960px mode.
+  list.innerHTML = `<div class="oos-marquee">${items}${items}</div>`;
+  list.classList.add('oos-scrolling');
+
+  // Pace similar to tickers: ~3.5s per unit, floor 40s
+  const n = state.oosUnits.length;
+  const duration = Math.max(40, n * 3.5);
+  const marquee = list.querySelector('.oos-marquee');
+  if (marquee) marquee.style.animationDuration = `${duration}s`;
 }
 
 // ---------------------------------------------------------------------
